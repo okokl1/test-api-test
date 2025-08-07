@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบฟอร์มบันทึกข้อมูล</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            transform: translateY(0);
+            transition: all 0.3s ease;
+        }
+        
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 300;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 20px;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .form-group input:valid {
+            border-color: #28a745;
+        }
+        
+        .form-group input:invalid:not(:placeholder-shown) {
+            border-color: #dc3545;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 แบบฟอร์มบันทึกข้อมูล</h1>
+        <form id="nameForm">
+            <div class="form-group">
+                <label for="firstName">ชื่อ</label>
+                <input type="text" id="firstName" name="firstName" required placeholder="กรุณาใส่ชื่อ">
+            </div>
+            
+            <div class="form-group">
+                <label for="lastName">นามสกุล</label>
+                <input type="text" id="lastName" name="lastName" required placeholder="กรุณาใส่นามสกุล">
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submitBtn">
+                บันทึกข้อมูล
+            </button>
+            
+            <div id="message" class="message"></div>
+        </form>
+    </div>
+
+    <!-- Google APIs -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    
+    <script>
+        const CLIENT_ID = '1080184076112-dum68gvb2fj4u2qpj4tmsd47oq5p98jd.apps.googleusercontent.com';
+        const API_KEY = 'AIzaSyBUKGEDJMKBG4YjeGyitrzpN9bm6_sowp4';
+        const DISCOVERY_DOC = 'https://sheets.googleapis.com/$discovery/rest?version=v4';
+        const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
+        const SPREADSHEET_ID = '1ggLL4JyTxIhzcpQiMiU_Y3-LO5JGXTTB06leQ5ydVao';
+        const SHEET_NAME = 'test';
+        
+        const form = document.getElementById('nameForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const messageDiv = document.getElementById('message');
+        
+        let gapi;
+        let tokenClient;
+        let gapiInited = false;
+        let gisInited = false;
+        
+        // Initialize Google APIs
+        async function gapiLoaded() {
+            await gapi.load('client', initializeGapiClient);
+        }
+        
+        async function initializeGapiClient() {
+            await gapi.client.init({
+                apiKey: API_KEY,
+                discoveryDocs: [DISCOVERY_DOC],
+            });
+            gapiInited = true;
+            maybeEnableButtons();
+        }
+        
+        function gisLoaded() {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: SCOPES,
+                callback: '', // defined later
+            });
+            gisInited = true;
+            maybeEnableButtons();
+        }
+        
+        function maybeEnableButtons() {
+            if (gapiInited && gisInited) {
+                submitBtn.disabled = false;
+                showMessage('ระบบพร้อมใช้งาน! กรุณากรอกข้อมูลของคุณ', 'success');
+            }
+        }
+        
+        // ฟังก์ชันแสดงข้อความ
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type} show`;
+            
+            setTimeout(() => {
+                messageDiv.classList.remove('show');
+            }, 5000);
+        }
+        
+        // ฟังก์ชันเปลี่ยนสถานะปุ่ม
+        function setLoading(isLoading) {
+            submitBtn.disabled = isLoading;
+            
+            if (isLoading) {
+                submitBtn.innerHTML = '<span class="loading"></span>กำลังบันทึก...';
+            } else {
+                submitBtn.innerHTML = 'บันทึกข้อมูล';
+            }
+        }
+        
+        // ฟังก์ชันขอสิทธิ์และบันทึกข้อมูล
+        function handleAuthClick(firstName, lastName) {
+            tokenClient.callback = async (resp) => {
+                if (resp.error !== undefined) {
+                    showMessage('การยืนยันตัวตนล้มเหลว', 'error');
+                    setLoading(false);
+                    return;
+                }
+                
+                try {
+                    await saveToGoogleSheets(firstName, lastName);
+                    showMessage(`บันทึกข้อมูล "${firstName} ${lastName}" เรียบร้อยแล้ว! ✅`, 'success');
+                    form.reset();
+                } catch (error) {
+                    console.error('Error saving data:', error);
+                    showMessage('เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง', 'error');
+                } finally {
+                    setLoading(false);
+                }
+            };
+            
+            if (gapi.client.getToken() === null) {
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            } else {
+                tokenClient.requestAccessToken({prompt: ''});
+            }
+        }
+        
+        // ฟังก์ชันบันทึกข้อมูลลง Google Sheets
+        async function saveToGoogleSheets(firstName, lastName) {
+            const currentDate = new Date().toLocaleString('th-TH', {
+                timeZone: 'Asia/Bangkok',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            const values = [[firstName, lastName, currentDate]];
+            
+            const request = {
+                spreadsheetId: SPREADSHEET_ID,
+                range: `${SHEET_NAME}!A:C`,
+                valueInputOption: 'RAW',
+                resource: {
+                    values: values
+                }
+            };
+            
+            try {
+                const response = await gapi.client.sheets.spreadsheets.values.append(request);
+                console.log('Data saved successfully:', response);
+                return response;
+            } catch (error) {
+                console.error('Error:', error);
+                throw error;
+            }
+        }
+        
+        // Event listener สำหรับ form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            
+            if (!firstName || !lastName) {
+                showMessage('กรุณากรอกชื่อและนามสกุลให้ครบถ้วน', 'error');
+                return;
+            }
+            
+            if (!gapiInited || !gisInited) {
+                showMessage('กำลังโหลดระบบ... กรุณารอสักครู่', 'error');
+                return;
+            }
+            
+            setLoading(true);
+            handleAuthClick(firstName, lastName);
+        });
+        
+        // เพิ่ม effect เมื่อพิมพ์
+        const inputs = document.querySelectorAll('input[type="text"]');
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value.trim()) {
+                    this.style.transform = 'scale(1.02)';
+                } else {
+                    this.style.transform = 'scale(1)';
+                }
+            });
+            
+            input.addEventListener('blur', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+        
+        // แสดงข้อความเริ่มต้น
+        window.addEventListener('load', () => {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'กำลังโหลดระบบ...';
+            showMessage('กำลังเชื่อมต่อระบบ Google...', 'success');
+        });
+        
+        // โหลด Google APIs
+        window.gapiLoaded = gapiLoaded;
+        window.gisLoaded = gisLoaded;
+    </script>
+    
+    <!-- Google Identity Services -->
+    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+    <!-- Google API -->  
+    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+</body>
+</html>
